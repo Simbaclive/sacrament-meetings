@@ -130,22 +130,70 @@ export async function searchMeetings(
   };
 }
 
-/* Mutation stubs: implemented in Week 04 */
-/* eslint-disable @typescript-eslint/no-unused-vars */
-export async function addMeeting(
-  _meeting: Omit<SacramentMeeting, 'id'>
-): Promise<SacramentMeeting> {
-  throw new Error('addMeeting is not implemented until Week 04');
+export type MeetingInput = Omit<SacramentMeeting, 'id'>;
+
+// Converts a meeting to the column names used by the meetings table.
+function toRow(meeting: MeetingInput): string {
+  return JSON.stringify({
+    date: meeting.date,
+    meeting_type: meeting.meetingType,
+    presiding: meeting.presiding,
+    conducting: meeting.conducting,
+    announcements: meeting.announcements ?? [],
+    opening_hymn: meeting.openingHymn,
+    opening_prayer: meeting.openingPrayer,
+    ward_business: meeting.wardBusiness,
+    stake_business: meeting.stakeBusiness,
+    sacrament_hymn: meeting.sacramentHymn,
+    speakers: meeting.speakers,
+    closing_hymn: meeting.closingHymn,
+    closing_prayer: meeting.closingPrayer,
+  });
+}
+
+// jsonb_populate_record casts each JSON value to the matching column type.
+export async function addMeeting(meeting: MeetingInput): Promise<number> {
+  const rows = await sql`
+    INSERT INTO meetings (
+      date, meeting_type, presiding, conducting, announcements,
+      opening_hymn, opening_prayer, ward_business, stake_business,
+      sacrament_hymn, speakers, closing_hymn, closing_prayer
+    )
+    SELECT
+      date, meeting_type, presiding, conducting, announcements,
+      opening_hymn, opening_prayer, ward_business, stake_business,
+      sacrament_hymn, speakers, closing_hymn, closing_prayer
+    FROM jsonb_populate_record(NULL::meetings, ${toRow(meeting)}::jsonb)
+    RETURNING id`;
+  return Number(rows[0].id);
 }
 
 export async function updateMeeting(
-  _id: number,
-  _meeting: Partial<Omit<SacramentMeeting, 'id'>>
-): Promise<SacramentMeeting | undefined> {
-  throw new Error('updateMeeting is not implemented until Week 04');
+  id: number,
+  meeting: MeetingInput
+): Promise<boolean> {
+  const rows = await sql`
+    UPDATE meetings AS m SET
+      date = r.date,
+      meeting_type = r.meeting_type,
+      presiding = r.presiding,
+      conducting = r.conducting,
+      announcements = r.announcements,
+      opening_hymn = r.opening_hymn,
+      opening_prayer = r.opening_prayer,
+      ward_business = r.ward_business,
+      stake_business = r.stake_business,
+      sacrament_hymn = r.sacrament_hymn,
+      speakers = r.speakers,
+      closing_hymn = r.closing_hymn,
+      closing_prayer = r.closing_prayer
+    FROM jsonb_populate_record(NULL::meetings, ${toRow(meeting)}::jsonb) AS r
+    WHERE m.id = ${id}
+    RETURNING m.id`;
+  return rows.length > 0;
 }
 
-export async function deleteMeeting(_id: number): Promise<boolean> {
-  throw new Error('deleteMeeting is not implemented until Week 04');
+export async function deleteMeeting(id: number): Promise<boolean> {
+  const rows = await sql`DELETE FROM meetings WHERE id = ${id} RETURNING id`;
+  return rows.length > 0;
 }
-/* eslint-enable @typescript-eslint/no-unused-vars */

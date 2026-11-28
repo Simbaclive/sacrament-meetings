@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { deleteMeeting } from '@/lib/actions';
 import type { SacramentMeeting } from '@/lib/types';
 import {
   formatMeetingDate,
@@ -41,13 +42,32 @@ export default function MeetingCard({ meeting }: MeetingCardProps) {
         </dd>
       </dl>
 
-      <Link
-        href={`/meetings/${meeting.id}`}
-        aria-label={`View program for ${formattedDate}`}
-        className="mt-1 inline-block self-start rounded bg-brand px-4 py-2 text-sm font-medium text-white hover:opacity-90 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2"
-      >
-        View program
-      </Link>
+      <div className="mt-1 flex flex-wrap items-center gap-2">
+        <Link
+          href={`/meetings/${meeting.id}`}
+          aria-label={`View program for ${formattedDate}`}
+          className="rounded bg-brand px-4 py-2 text-sm font-medium text-white hover:opacity-90 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2"
+        >
+          View program
+        </Link>
+        <Link
+          href={`/meetings/${meeting.id}/edit`}
+          aria-label={`Edit meeting for ${formattedDate}`}
+          className="rounded border border-border px-4 py-2 text-sm font-medium text-brand"
+        >
+          Edit
+        </Link>
+        <form action={deleteMeeting}>
+          <input type="hidden" name="id" value={meeting.id} />
+          <button
+            type="submit"
+            aria-label={`Delete meeting for ${formattedDate}`}
+            className="cursor-pointer rounded border border-red-700 px-4 py-2 text-sm font-medium text-red-700"
+          >
+            Delete
+          </button>
+        </form>
+      </div>
     </article>
   );
 }
