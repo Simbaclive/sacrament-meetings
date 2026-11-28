@@ -21,7 +21,7 @@ export async function GET(
     return NextResponse.json({ error: 'Invalid meeting id' }, { status: 400 });
   }
 
-  const meeting = getMeetingById(meetingId);
+  const meeting = await getMeetingById(meetingId);
 
   if (!meeting) {
     return NextResponse.json({ error: 'Meeting not found' }, { status: 404 });

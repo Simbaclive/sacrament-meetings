@@ -6,6 +6,6 @@ export async function GET(
   request: NextRequest
 ): Promise<NextResponse<SacramentMeeting[]>> {
   const date = request.nextUrl.searchParams.get('date') ?? undefined;
-  const meetings = getMeetings(date);
+  const meetings = await getMeetings(date);
   return NextResponse.json(meetings);
 }

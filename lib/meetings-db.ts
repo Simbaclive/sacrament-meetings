@@ -1,126 +1,151 @@
-import { SacramentMeeting } from './types';
+import { neon } from '@neondatabase/serverless';
+import type {
+  Hymn,
+  MeetingType,
+  SacramentMeeting,
+  SpeakerItem,
+  WardBusinessItem,
+} from './types';
 
-const meetings: SacramentMeeting[] = [
-  {
-    id: 1,
-    date: '2026-10-04',
-    meetingType: 'general',
-    presiding: 'Bishop Anderson',
-    conducting: 'Bishop Anderson',
-    announcements: ['Watch General Conference sessions at home today.'],
-    openingHymn: { number: 19, title: 'We Thank Thee, O God, for a Prophet' },
-    openingPrayer: 'Sister Taylor',
-    wardBusiness: [],
-    stakeBusiness: false,
-    sacramentHymn: { number: 169, title: 'As Now We Take the Sacrament' },
-    speakers: [],
-    closingHymn: { number: 2, title: 'The Spirit of God' },
-    closingPrayer: 'Brother Nelson',
-  },
-  {
-    id: 2,
-    date: '2026-10-11',
-    meetingType: 'regular',
-    presiding: 'Bishop Anderson',
-    conducting: 'Brother Clark',
-    announcements: ['Ward choir practice Wednesday at 7:00 PM.', 'Youth activity Thursday at 6:30 PM.'],
-    openingHymn: { number: 85, title: 'How Firm a Foundation' },
-    openingPrayer: 'Brother Mitchell',
-    wardBusiness: [{ description: 'Sustain Sister Lopez as Primary teacher.' }],
-    stakeBusiness: false,
-    sacramentHymn: { number: 172, title: 'In Humility, Our Savior' },
-    speakers: [
-      { name: 'Sister Reyes', topic: 'Faith in Jesus Christ', type: 'speaker' },
-      { name: 'Primary Children', topic: 'I Am a Child of God', type: 'musical-number' },
-      { name: 'Brother Hughes', topic: 'Serving others', type: 'speaker' },
-    ],
-    closingHymn: { number: 134, title: 'I Believe in Christ' },
-    closingPrayer: 'Sister Walker',
-  },
-  {
-    id: 3,
-    date: '2026-10-18',
-    meetingType: 'stake',
-    presiding: 'President Johnson',
-    conducting: 'President Johnson',
-    announcements: ['Stake conference broadcast today. No ward meeting.'],
-    openingHymn: { number: 1, title: 'The Morning Breaks' },
-    openingPrayer: 'Brother Davis',
-    wardBusiness: [],
-    stakeBusiness: true,
-    sacramentHymn: { number: 169, title: 'As Now We Take the Sacrament' },
-    speakers: [],
-    closingHymn: { number: 100, title: 'Nearer, My God, to Thee' },
-    closingPrayer: 'Sister Brooks',
-  },
-  {
-    id: 4,
-    date: '2026-10-25',
-    meetingType: 'regular',
-    presiding: 'Bishop Anderson',
-    conducting: 'Brother Clark',
-    announcements: ['Ward temple trip next Saturday.'],
-    openingHymn: { number: 3, title: 'Now Let Us Rejoice' },
-    openingPrayer: 'Sister Foster',
-    wardBusiness: [
-      { description: 'Release Brother Adams as ward clerk.' },
-      { description: 'Sustain Brother Young as ward clerk.' },
-    ],
-    stakeBusiness: false,
-    sacramentHymn: { number: 172, title: 'In Humility, Our Savior' },
-    speakers: [
-      { name: 'Brother Young', topic: 'Gratitude', type: 'speaker' },
-      { name: 'Sister Ortiz', topic: 'The Atonement', type: 'speaker' },
-    ],
-    closingHymn: { number: 193, title: 'I Know That My Redeemer Lives' },
-    closingPrayer: 'Brother Scott',
-  },
-  {
-    id: 5,
-    date: '2026-11-01',
-    meetingType: 'testimony',
-    presiding: 'Bishop Anderson',
-    conducting: 'Bishop Anderson',
-    announcements: ['Fast offerings help those in need.'],
-    openingHymn: { number: 2, title: 'The Spirit of God' },
-    openingPrayer: 'Sister Green',
-    wardBusiness: [],
-    stakeBusiness: false,
-    sacramentHymn: { number: 169, title: 'As Now We Take the Sacrament' },
-    speakers: [],
-    closingHymn: { number: 85, title: 'How Firm a Foundation' },
-    closingPrayer: 'Brother Hall',
-  },
-  {
-    id: 6,
-    date: '2026-11-08',
-    meetingType: 'regular',
-    presiding: 'Bishop Anderson',
-    conducting: 'Brother Clark',
-    announcements: ['Ward Thanksgiving dinner planning meeting after church.'],
-    openingHymn: { number: 19, title: 'We Thank Thee, O God, for a Prophet' },
-    openingPrayer: 'Brother Wright',
-    wardBusiness: [{ description: 'Sustain new nursery leader, Sister Bell.' }],
-    stakeBusiness: false,
-    sacramentHymn: { number: 172, title: 'In Humility, Our Savior' },
-    speakers: [
-      { name: 'Sister Cooper', topic: 'Counting our blessings', type: 'speaker' },
-      { name: 'Ward Choir', topic: 'Musical number', type: 'musical-number' },
-      { name: 'Brother Evans', topic: 'Following the Savior', type: 'speaker' },
-    ],
-    closingHymn: { number: 134, title: 'I Believe in Christ' },
-    closingPrayer: 'Sister Murphy',
-  },
-];
+const databaseUrl = process.env.DATABASE_URL;
+if (!databaseUrl) {
+  throw new Error('DATABASE_URL is not set');
+}
+const sql = neon(databaseUrl);
 
-export function getMeetings(date?: string): SacramentMeeting[] {
-  const sorted = [...meetings].sort((a, b) => b.date.localeCompare(a.date));
-  if (date) {
-    return sorted.filter((meeting) => meeting.date === date);
+export const MEETINGS_PER_PAGE = 5;
+
+interface MeetingRow {
+  id: number;
+  date_text: string;
+  meeting_type: MeetingType;
+  presiding: string;
+  conducting: string;
+  announcements: string[] | null;
+  opening_hymn: Hymn;
+  opening_prayer: string;
+  ward_business: WardBusinessItem[] | null;
+  stake_business: boolean;
+  sacrament_hymn: Hymn;
+  speakers: SpeakerItem[] | null;
+  closing_hymn: Hymn;
+  closing_prayer: string;
+}
+
+export interface MeetingsPage {
+  meetings: SacramentMeeting[];
+  totalCount: number;
+  totalPages: number;
+  page: number;
+}
+
+function mapRow(row: MeetingRow): SacramentMeeting {
+  return {
+    id: row.id,
+    date: row.date_text,
+    meetingType: row.meeting_type,
+    presiding: row.presiding,
+    conducting: row.conducting,
+    announcements: row.announcements ?? [],
+    openingHymn: row.opening_hymn,
+    openingPrayer: row.opening_prayer,
+    wardBusiness: row.ward_business ?? [],
+    stakeBusiness: row.stake_business,
+    sacramentHymn: row.sacrament_hymn,
+    speakers: row.speakers ?? [],
+    closingHymn: row.closing_hymn,
+    closingPrayer: row.closing_prayer,
+  };
+}
+
+export async function getMeetings(date?: string): Promise<SacramentMeeting[]> {
+  if (date !== undefined) {
+    const valid = /^\d{4}-\d{2}-\d{2}$/.test(date) && !Number.isNaN(Date.parse(date));
+    if (!valid) return [];
+    const rows = await sql`
+      SELECT *, to_char(date, 'YYYY-MM-DD') AS date_text
+      FROM meetings
+      WHERE date = ${date}::date
+      ORDER BY date DESC`;
+    return (rows as MeetingRow[]).map(mapRow);
   }
-  return sorted;
+  const rows = await sql`
+    SELECT *, to_char(date, 'YYYY-MM-DD') AS date_text
+    FROM meetings
+    ORDER BY date DESC`;
+  return (rows as MeetingRow[]).map(mapRow);
 }
 
-export function getMeetingById(id: number): SacramentMeeting | undefined {
-  return meetings.find((meeting) => meeting.id === id);
+export async function getMeetingById(
+  id: number
+): Promise<SacramentMeeting | undefined> {
+  const rows = await sql`
+    SELECT *, to_char(date, 'YYYY-MM-DD') AS date_text
+    FROM meetings
+    WHERE id = ${id}`;
+  const row = (rows as MeetingRow[])[0];
+  return row ? mapRow(row) : undefined;
 }
+
+export async function searchMeetings(
+  query: string,
+  page: number
+): Promise<MeetingsPage> {
+  const escaped = query.replace(/[\\%_]/g, '\\$&');
+  const pattern = `%${escaped}%`;
+
+  const countRows = await sql`
+    SELECT COUNT(*)::int AS count
+    FROM meetings
+    WHERE presiding ILIKE ${pattern}
+       OR conducting ILIKE ${pattern}
+       OR meeting_type ILIKE ${pattern}
+       OR EXISTS (
+         SELECT 1 FROM jsonb_array_elements(speakers) AS s
+         WHERE s->>'name' ILIKE ${pattern}
+       )`;
+  const totalCount = Number(countRows[0]?.count ?? 0);
+  const totalPages = Math.max(1, Math.ceil(totalCount / MEETINGS_PER_PAGE));
+  const currentPage = Math.min(Math.max(1, Math.floor(page)), totalPages);
+  const offset = (currentPage - 1) * MEETINGS_PER_PAGE;
+
+  const rows = await sql`
+    SELECT *, to_char(date, 'YYYY-MM-DD') AS date_text
+    FROM meetings
+    WHERE presiding ILIKE ${pattern}
+       OR conducting ILIKE ${pattern}
+       OR meeting_type ILIKE ${pattern}
+       OR EXISTS (
+         SELECT 1 FROM jsonb_array_elements(speakers) AS s
+         WHERE s->>'name' ILIKE ${pattern}
+       )
+    ORDER BY date DESC
+    LIMIT ${MEETINGS_PER_PAGE} OFFSET ${offset}`;
+
+  return {
+    meetings: (rows as MeetingRow[]).map(mapRow),
+    totalCount,
+    totalPages,
+    page: currentPage,
+  };
+}
+
+/* Mutation stubs: implemented in Week 04 */
+/* eslint-disable @typescript-eslint/no-unused-vars */
+export async function addMeeting(
+  _meeting: Omit<SacramentMeeting, 'id'>
+): Promise<SacramentMeeting> {
+  throw new Error('addMeeting is not implemented until Week 04');
+}
+
+export async function updateMeeting(
+  _id: number,
+  _meeting: Partial<Omit<SacramentMeeting, 'id'>>
+): Promise<SacramentMeeting | undefined> {
+  throw new Error('updateMeeting is not implemented until Week 04');
+}
+
+export async function deleteMeeting(_id: number): Promise<boolean> {
+  throw new Error('deleteMeeting is not implemented until Week 04');
+}
+/* eslint-enable @typescript-eslint/no-unused-vars */
