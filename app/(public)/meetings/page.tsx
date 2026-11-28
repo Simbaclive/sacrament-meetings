@@ -1,16 +1,10 @@
+import { connection } from 'next/server';
 import MeetingCard from '@/components/MeetingCard';
-import { getBaseUrl } from '@/lib/api';
-import type { SacramentMeeting } from '@/lib/types';
+import { getMeetings } from '@/lib/meetings-db';
 
 export default async function MeetingsPage() {
-  const baseUrl = await getBaseUrl();
-  const res = await fetch(`${baseUrl}/api/meetings`, { cache: 'no-store' });
-
-  if (!res.ok) {
-    throw new Error('Failed to load meetings');
-  }
-
-  const meetings: SacramentMeeting[] = await res.json();
+  await connection();
+  const meetings = await getMeetings();
 
   return (
     <div className="space-y-4">

@@ -1,7 +1,6 @@
 import { connection } from 'next/server';
 import { redirect } from 'next/navigation';
-import { getBaseUrl } from '@/lib/api';
-import type { SacramentMeeting } from '@/lib/types';
+import { getMeetings } from '@/lib/meetings-db';
 
 function mostRecentSunday(): string {
   const d = new Date();
@@ -12,11 +11,7 @@ function mostRecentSunday(): string {
 export default async function CurrentMeetingPage() {
   await connection();
   const sunday = mostRecentSunday();
-  const baseUrl = await getBaseUrl();
-  const res = await fetch(`${baseUrl}/api/meetings?date=${sunday}`, {
-    cache: 'no-store',
-  });
-  const meetings: SacramentMeeting[] = res.ok ? await res.json() : [];
+  const meetings = await getMeetings(sunday);
 
   if (meetings.length > 0) {
     redirect(`/meetings/${meetings[0].id}`);

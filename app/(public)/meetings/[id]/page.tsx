@@ -2,8 +2,7 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import MeetingDetail from '@/components/MeetingDetail';
 import PrintButton from '@/components/PrintButton';
-import { getBaseUrl } from '@/lib/api';
-import type { SacramentMeeting } from '@/lib/types';
+import { getMeetingById } from '@/lib/meetings-db';
 
 interface PageProps {
   params: Promise<{ id: string }>;
@@ -11,19 +10,15 @@ interface PageProps {
 
 export default async function MeetingPage({ params }: PageProps) {
   const { id } = await params;
-  const baseUrl = await getBaseUrl();
-  const res = await fetch(`${baseUrl}/api/meetings/${id}`, {
-    cache: 'no-store',
-  });
-
-  if (res.status === 400 || res.status === 404) {
+  const meetingId = Number(id);
+  if (!Number.isInteger(meetingId) || meetingId < 1) {
     notFound();
   }
-  if (!res.ok) {
-    throw new Error('Failed to load meeting');
-  }
 
-  const meeting: SacramentMeeting = await res.json();
+  const meeting = await getMeetingById(meetingId);
+  if (!meeting) {
+    notFound();
+  }
 
   return (
     <div className="space-y-6">
