@@ -10,9 +10,11 @@ const inter = Inter({
 });
 
 export const metadata: Metadata = {
-  title: 'Sacrament Meeting Planner',
-  description:
-    'Plan, review, and print sacrament meeting programs for your ward.',
+  title: {
+    default: 'Sacrament Meeting Planner',
+    template: '%s | Sacrament Meeting Planner',
+  },
+  description: 'Plan and manage sacrament meeting schedules and details.',
 };
 
 

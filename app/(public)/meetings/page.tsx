@@ -13,6 +13,8 @@ export default async function MeetingsPage({ searchParams }: PageProps) {
   const { query = '', page = '1' } = await searchParams;
   const result = await searchMeetings(query, Number(page) || 1);
 
+  
+
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
@@ -41,4 +43,11 @@ export default async function MeetingsPage({ searchParams }: PageProps) {
       <Pagination query={query} page={result.page} totalPages={result.totalPages} />
     </div>
   );
+
+  
 }
+
+export const metadata = {
+  title: 'Meetings',
+  description: 'View and manage the sacrament meeting schedule.',
+};
